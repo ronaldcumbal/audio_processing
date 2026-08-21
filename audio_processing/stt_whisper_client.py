@@ -1,7 +1,7 @@
 # Wraps whisper_live.client.TranscriptionClient (https://github.com/collabora/WhisperLive)
 #
 # Example CLI commands:
-# ros2 run audio_input stt_whisper_client --ros-args -p device:=3 -p model:=small
+# ros2 run audio_processing stt_whisper_client --ros-args -p device:=3 -p model:=small
 # ros2 topic echo /user_speech_partial
 # ros2 topic echo /user_speech
 

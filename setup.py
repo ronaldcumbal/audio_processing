@@ -1,6 +1,6 @@
 from setuptools import find_packages, setup
 
-package_name = 'audio_input'
+package_name = 'audio_processing'
 
 setup(
     name=package_name,
@@ -20,9 +20,10 @@ setup(
 #    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'stt_whisper_server = audio_input.stt_whisper_server:main',
-            'stt_whisper_client = audio_input.stt_whisper_client:main',
-            'stt_speechmatics = audio_input.stt_speechmatics:main',
+            'stt_whisper_server = audio_processing.stt_whisper_server:main',
+            'stt_whisper_client = audio_processing.stt_whisper_client:main',
+            'stt_speechmatics = audio_processing.stt_speechmatics:main',
+            'tts_speechmatics = audio_processing.tts_speechmatics:main',
         ],
     },
 )

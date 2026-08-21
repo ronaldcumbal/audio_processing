@@ -1,8 +1,8 @@
 # Wraps whisper_live.server.TranscriptionServer (https://github.com/collabora/WhisperLive)
 #
 # Example CLI commands:
-# ros2 run audio_input stt_whisper_server --ros-args -p port:=9090
-# ros2 run audio_input stt_whisper_server --ros-args -p backend:=faster_whisper -p max_clients:=2
+# ros2 run audio_processing stt_whisper_server --ros-args -p port:=9090
+# ros2 run audio_processing stt_whisper_server --ros-args -p backend:=faster_whisper -p max_clients:=2
 
 import os
 import threading
@@ -66,7 +66,7 @@ class WhisperServerNode(Node):
         except Exception:
             self.get_logger().error(
                 "Failed to import whisper_live.server. Is 'whisper-live' installed? "
-                "See audio_input/README.md.")
+                "See audio_processing/README.md.")
             return
 
         try:

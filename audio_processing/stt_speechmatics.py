@@ -2,7 +2,7 @@
 # Requires the SPEECHMATICS_API_KEY environment variable.
 #
 # Example CLI commands:
-# ros2 run audio_input stt_speechmatics --ros-args -p device:=3 -p language:=en
+# ros2 run audio_processing stt_speechmatics --ros-args -p device:=3 -p language:=en
 
 import asyncio
 import os

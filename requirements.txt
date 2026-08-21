@@ -1,3 +1,6 @@
+pyaudio
 whisper-live==0.9.0
 speechmatics-rt==1.1.0
-pyaudio
+speechmatics-tts==0.1.2
+sounddevice
+numpy
