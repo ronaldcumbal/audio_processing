@@ -1,0 +1,59 @@
+# ==============================================================================
+# ROS 2 & Colcon Build Artifacts
+# ==============================================================================
+build/
+install/
+log/
+
+# Explicitly ignore marker files used by colcon
+COLCON_IGNORE
+
+# ==============================================================================
+# Python Build and Cache Files
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# ==============================================================================
+# C++ / CMake Compilation Artifacts
+# ==============================================================================
+*.o
+*.obj
+*.so
+*.a
+*.lib
+*.dylib
+*.dll
+
+# Local CMake tracking files (if generating build files outside the build/ folder)
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# ==============================================================================
+# IDEs and Editors
+# ==============================================================================
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# CLion / Idea
+.idea/
+
+# QtCreator
+*.user
+
+# System files
+.DS_Store
+*~
