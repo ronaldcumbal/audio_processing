@@ -94,7 +94,7 @@ class WhisperClientNode(Node):
             pa.terminate()
 
     def state_callback(self, msg):
-        '''Callback for system state updates'''
+        """Get system state updates."""
         if msg.data == 'listening':
             self._listening_event.set()
 
@@ -102,14 +102,18 @@ class WhisperClientNode(Node):
         self._listening_event.wait()
 
     def build_client(self):
-        '''Construct the WhisperLive client, wired to publish through transcription_callback'''
+        """Construct the WhisperLive client, wired to publish through transcription_callback."""
         from whisper_live.client import TranscriptionClient
 
         class _DeviceClient(TranscriptionClient):
-            """Relies on whisper_live.client.TranscriptionTeeClient's internal,
+            """
+            Summary.
+
+            Re-verify after any whisper-live version bump.
+            Relies on whisper_live.client.TranscriptionTeeClient's internal,
             undocumented attributes self.p/self.stream/self.format/self.channels/
-            self.rate/self.chunk (verified against whisper-live 0.9.0). Re-verify
-            after any whisper-live version bump."""
+            self.rate/self.chunk (verified against whisper-live 0.9.0).
+            """
 
             def __init__(self, *args, input_device_index=None, **kwargs):
                 super().__init__(*args, **kwargs)  # already opened self.p/self.stream + websocket
@@ -147,7 +151,7 @@ class WhisperClientNode(Node):
         )
 
     def transcription_callback(self, text, segments):
-        '''Callback for WhisperLive transcription results, called from the websocket thread'''
+        """Get WhisperLive transcription results, called from the websocket thread."""
         combined = None
         with self._lock:
             if not segments:
@@ -186,7 +190,7 @@ class WhisperClientNode(Node):
             self._publish_partial(combined)
 
     def _flush_check(self):
-        '''Timer callback: flush accumulated finalized segments to /user_speech after a pause'''
+        """Timer callback: flush accumulated finalized segments to /user_speech after a pause."""
         utterance_text = None
         with self._lock:
             if not self._accumulated_final_segments:
@@ -201,7 +205,7 @@ class WhisperClientNode(Node):
             self._publish_final(utterance_text)
 
     def force_flush(self):
-        '''Flush any pending finalized segments unconditionally, used on shutdown'''
+        """Flush any pending finalized segments unconditionally, used on shutdown."""
         utterance_text = None
         with self._lock:
             if self._accumulated_final_segments:
@@ -220,9 +224,13 @@ class WhisperClientNode(Node):
 
 
 def _safe_cleanup(client):
-    '''Defensive: TranscriptionTeeClient.record()'s normal-exit and server-disconnect
+    """
+    Sumamry.
+
+    Defensive: TranscriptionTeeClient.record()'s normal-exit and server-disconnect
     paths do NOT close the PyAudio stream / terminate self.p (only its internal
-    KeyboardInterrupt handler does). All calls best-effort/idempotent.'''
+    KeyboardInterrupt handler does). All calls best-effort/idempotent.
+    """
     for fn in (
         lambda: client.close_all_clients(),
         lambda: (client.stream.stop_stream(), client.stream.close())
