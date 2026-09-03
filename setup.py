@@ -17,7 +17,11 @@ setup(
     maintainer_email='ronald.cumbal.g@gmail.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-#    tests_require=['pytest'],
+    extras_require={
+        'test': [
+            'pytest',
+        ],
+    },
     entry_points={
         'console_scripts': [
             'stt_whisper_server = audio_processing.stt_whisper_server:main',
