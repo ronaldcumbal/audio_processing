@@ -2,7 +2,8 @@
 #
 # Example CLI commands:
 # ros2 run audio_processing stt_whisper_server --ros-args -p port:=9090
-# ros2 run audio_processing stt_whisper_server --ros-args -p backend:=faster_whisper -p max_clients:=2
+# ros2 run audio_processing stt_whisper_server --ros-args -p backend:=faster_whisper \
+#   -p max_clients:=2
 
 import os
 import threading
