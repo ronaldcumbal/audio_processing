@@ -5,6 +5,7 @@
 # ros2 run audio_processing stt_speechmatics --ros-args -p language:=en
 
 import asyncio
+import logging
 import os
 import threading
 import traceback
@@ -37,6 +38,7 @@ class SpeechmaticsNode(Node):
         self.declare_parameter('enable_partials', True)
         self.declare_parameter('sample_rate', 16000)
         self.declare_parameter('chunk_size', 4096)
+        self.declare_parameter('sdk_log_level', 'INFO')
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:
@@ -47,6 +49,9 @@ class SpeechmaticsNode(Node):
         self._enable_partials = self.get_parameter('enable_partials').value
         self._sample_rate = self.get_parameter('sample_rate').value
         self._chunk_size = self.get_parameter('chunk_size').value
+        # The SDK logs server rejections to a silent logger by default.
+        logging.getLogger('speechmatics.rt').setLevel(
+            self.get_parameter('sdk_log_level').value)
 
         self._loop = None
         self._queue = None
@@ -161,6 +166,8 @@ class SpeechmaticsNode(Node):
 
 
 def main(args=None):
+    logging.basicConfig(
+        level=logging.INFO, format='[speechmatics] %(levelname)s: %(message)s')
     rclpy.init(args=args)
     node = SpeechmaticsNode()
     spin_thread = threading.Thread(target=rclpy.spin, args=(node,), daemon=True)
