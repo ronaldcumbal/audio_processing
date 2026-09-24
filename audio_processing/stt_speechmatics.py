@@ -7,6 +7,7 @@
 import asyncio
 import os
 import threading
+import traceback
 
 import rclpy
 from rclpy.node import Node
@@ -169,8 +170,10 @@ def main(args=None):
         asyncio.run(node.run())
     except KeyboardInterrupt:
         pass
-    except Exception:
-        node.get_logger().error("stt_speechmatics failed")
+    except Exception as exc:
+        node.get_logger().error(
+            f"stt_speechmatics failed: {type(exc).__name__}: {exc}\n"
+            f"{traceback.format_exc()}")
     finally:
         rclpy.shutdown()
         spin_thread.join(timeout=2.0)
