@@ -151,6 +151,7 @@ class SpeechmaticsNode(Node):
                     try:
                         chunk = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                     except asyncio.TimeoutError:
+                        self.get_logger().error("Error at rclpy.ok")
                         continue  # silent topic — loop back and recheck rclpy.ok()
                     await client.send_audio(chunk)
 
