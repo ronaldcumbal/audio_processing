@@ -121,7 +121,8 @@ class SpeechmaticsNode(Node):
 
         from speechmatics.rt import (
             AsyncClient, AudioEncoding, AudioFormat, AuthenticationError,
-            Model, ServerMessageType, TranscriptionConfig, TranscriptResult,
+            Model, ServerMessageType, TranscriptionConfig, TranscriptionError,
+            TranscriptResult,
         )
 
         audio_format = AudioFormat(
@@ -157,12 +158,22 @@ class SpeechmaticsNode(Node):
                     try:
                         chunk = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                     except asyncio.TimeoutError:
-                        self.get_logger().error("Error at rclpy.ok")
                         continue  # silent topic — loop back and recheck rclpy.ok()
                     await client.send_audio(chunk)
 
-        except AuthenticationError:
-            self.get_logger().error("Speechmatics authentication failed, check api_key")
+        except AuthenticationError as exc:
+            self.get_logger().error(f"Speechmatics authentication failed, check api_key: {exc}")
+        except TranscriptionError as exc:
+            # The server accepted the socket then rejected StartRecognition,
+            # e.g. a bad key or an endpoint the account cannot use.
+            self.get_logger().error(
+                f"Speechmatics rejected the session: {exc} "
+                f"(endpoint: {self._url or 'SDK default'})")
+        except (asyncio.TimeoutError, TimeoutError) as exc:
+            # Distinct types before Python 3.11, so both are listed.
+            self.get_logger().error(
+                f"Timed out reaching Speechmatics: {type(exc).__name__}: {exc} "
+                f"(endpoint: {self._url or 'SDK default'})")
 
 
 def main(args=None):
