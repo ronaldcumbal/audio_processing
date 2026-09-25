@@ -62,6 +62,17 @@ class SpeechmaticsNode(Node):
 
         self.get_logger().info("Speechmatics client initialized")
 
+    def _log_input_devices(self):
+        try:
+            from speechmatics.rt import Microphone
+        except Exception:
+            self.get_logger().warn("speechmatics-rt not available, cannot list input devices")
+            return
+
+        self.get_logger().info("Available input devices:")
+        for d in Microphone.list_devices():
+            self.get_logger().info(f"  [{d['index']}] {d['name']} (channels={d['channels']})")
+
     def _validate_stream(self, info) -> bool:
         """Check the incoming stream against the configured parameters."""
         self.get_logger().info(
