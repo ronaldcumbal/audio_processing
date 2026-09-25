@@ -34,13 +34,13 @@ class SpeechmaticsNode(Node):
 
         self.declare_parameter('url', '')
         self.declare_parameter('language', 'en')
-        self.declare_parameter('model', 'enhanced')
+        self.declare_parameter('model', 'standard')
         self.declare_parameter('enable_partials', True)
         self.declare_parameter('sample_rate', 16000)
         self.declare_parameter('chunk_size', 4096)
         self.declare_parameter('sdk_log_level', 'INFO')
         self.declare_parameter('end_of_utterance_silence_trigger', 0.8)
-        self.declare_parameter('max_delay', 2.0)
+        self.declare_parameter('max_delay', 4.0)
         self.declare_parameter('max_delay_mode', 'flexible')
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
@@ -152,10 +152,10 @@ class SpeechmaticsNode(Node):
             language=self._language,
             model=Model(self._model),
             enable_partials=self._enable_partials,
-            max_delay=self._max_delay,
-            max_delay_mode=self._max_delay_mode,
-            conversation_config=ConversationConfig(
-                end_of_utterance_silence_trigger=self._eou_trigger),
+ #           max_delay=self._max_delay,
+ #           max_delay_mode=self._max_delay_mode,
+ #           conversation_config=ConversationConfig(
+ #               end_of_utterance_silence_trigger=self._eou_trigger),
         )
 
         try:
@@ -163,6 +163,7 @@ class SpeechmaticsNode(Node):
 
                 @client.on(ServerMessageType.ADD_TRANSCRIPT)
                 def handle_final(message):
+                    self.get_logger().info(f"{message}")
                     transcript = TranscriptResult.from_message(message).metadata.transcript
                     if transcript:
                         self.publish_final(transcript)
