@@ -90,7 +90,7 @@ class SpeechmaticsNode(Node):
         self._validated = False
         self._stream_ok = False
 
-        self.transcript_cache = TranscriptCache()
+        self.transcript_cache = TranscriptCache(self)
 
         self._log_input_devices()
         self.get_logger().info("Speechmatics client initialized")
@@ -188,8 +188,9 @@ class SpeechmaticsNode(Node):
                     transcript = TranscriptResult.from_message(message).metadata.transcript
                     if transcript:
                         self.transcript_cache.update(transcript)
-                        if self.transcript_cache.validate_completeness():
-                            self.publish_final(transcript)
+                        cached_transcript = self.transcript_cache.validate_completeness()
+                        if cached_transcript:
+                            self.publish_final(cached_transcript)
 
                 @client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
                 def handle_partial(message):
