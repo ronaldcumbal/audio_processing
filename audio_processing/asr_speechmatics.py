@@ -6,6 +6,7 @@
 
 import asyncio
 import logging
+import math
 import os
 import threading
 import traceback
@@ -22,7 +23,7 @@ from audio_processing.audio_helper import to_int16_array, to_pcm_s16le
 class SpeechmaticsNode(Node):
 
     def __init__(self):
-        super().__init__('stt_speechmatics')
+        super().__init__('asr_speechmatics')
 
         # publishers
         self.speech_final_pub = self.create_publisher(String, '/user_speech', 0)
@@ -42,6 +43,7 @@ class SpeechmaticsNode(Node):
         self.declare_parameter('end_of_utterance_silence_trigger', 0.8)
         self.declare_parameter('max_delay', 4.0)
         self.declare_parameter('max_delay_mode', 'flexible')
+        self.declare_parameter('buffer_seconds', 2.0)
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:
@@ -55,6 +57,7 @@ class SpeechmaticsNode(Node):
         self._eou_trigger = self.get_parameter('end_of_utterance_silence_trigger').value
         self._max_delay = self.get_parameter('max_delay').value
         self._max_delay_mode = self.get_parameter('max_delay_mode').value
+        self._buffer_seconds = self.get_parameter('buffer_seconds').value
         # The SDK logs server rejections to a silent logger by default.
         logging.getLogger('speechmatics.rt').setLevel(
             self.get_parameter('sdk_log_level').value)
@@ -85,12 +88,18 @@ class SpeechmaticsNode(Node):
     def _validate_stream(self, info) -> bool:
         """Check the incoming stream against the configured parameters."""
         self.get_logger().info(
-            f"Audio stream: rate={info.rate} channels={info.channels} format={info.format}")
+            f"Audio stream: rate={info.rate} channels={info.channels} "
+            f"chunk={info.chunk} format={info.format}")
 
         ok = True
         if info.rate != self._sample_rate:
             self.get_logger().error(
                 f"Sample rate mismatch: stream={info.rate} configured={self._sample_rate}")
+            ok = False
+        if info.chunk != self._chunk_size:
+            self.get_logger().error(
+                f"Chunk mismatch: stream={info.chunk} configured={self._chunk_size}; "
+                "the audio queue is sized for the configured value")
             ok = False
         if info.channels != 1:
             self.get_logger().error(
@@ -135,9 +144,14 @@ class SpeechmaticsNode(Node):
 
     async def run(self):
         self._loop = asyncio.get_running_loop()
-        # The capturer sends 512 frames every 32 ms, so ~31 msgs/sec:
-        # maxsize=32 is roughly one second of buffer.
-        self._queue = asyncio.Queue(maxsize=32)
+        # Size the queue by duration: each message holds chunk_size frames,
+        # so buffer_seconds of audio is (buffer_seconds * rate / chunk_size) messages.
+        maxsize = max(1, math.ceil(
+            self._buffer_seconds * self._sample_rate / self._chunk_size))
+        self._queue = asyncio.Queue(maxsize=maxsize)
+        self.get_logger().info(
+            f"Audio queue: {maxsize} chunks = {self._buffer_seconds:.1f} s "
+            f"at {self._chunk_size} frames/chunk, {self._sample_rate} Hz")
 
         from speechmatics.rt import (
             AsyncClient, AudioEncoding, AudioFormat, AuthenticationError,
