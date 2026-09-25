@@ -19,36 +19,6 @@ from audio_common_msgs.msg import AudioStamped
 from audio_processing.audio_helper import to_int16_array, to_pcm_s16le
 
 
-class TranscriptCache:
-    def __init__(self, node):
-        self.node = node
-        self.transcript_latest = ""
-        self.transcript_buffer = []
-        self.lock = threading.Lock()
-
-    def update(self, utterance: str):
-        with self.lock:
-            self.transcript_latest = utterance
-            self.transcript_buffer.append(utterance)
-
-    def get_last_utterance(self):
-        with self.lock:
-            return self.transcript_latest
-
-    def validate_completeness(self) -> str:
-        with self.lock:
-            if self.transcript_buffer:
-                if "." in self.transcript_latest[-2:]: 
-                    utts_str = " ".join(self.transcript_buffer)
-                    self.transcript_buffer.clear()
-                    return utts_str
-                else:
-                    return None
-            else:
-                # self.node.get_logger().warn("No user utterances available")
-                return None
-
-
 class SpeechmaticsNode(Node):
 
     def __init__(self):
@@ -69,6 +39,9 @@ class SpeechmaticsNode(Node):
         self.declare_parameter('sample_rate', 16000)
         self.declare_parameter('chunk_size', 4096)
         self.declare_parameter('sdk_log_level', 'INFO')
+        self.declare_parameter('end_of_utterance_silence_trigger', 0.8)
+        self.declare_parameter('max_delay', 2.0)
+        self.declare_parameter('max_delay_mode', 'flexible')
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:
@@ -79,6 +52,9 @@ class SpeechmaticsNode(Node):
         self._enable_partials = self.get_parameter('enable_partials').value
         self._sample_rate = self.get_parameter('sample_rate').value
         self._chunk_size = self.get_parameter('chunk_size').value
+        self._eou_trigger = self.get_parameter('end_of_utterance_silence_trigger').value
+        self._max_delay = self.get_parameter('max_delay').value
+        self._max_delay_mode = self.get_parameter('max_delay_mode').value
         # The SDK logs server rejections to a silent logger by default.
         logging.getLogger('speechmatics.rt').setLevel(
             self.get_parameter('sdk_log_level').value)
@@ -89,8 +65,6 @@ class SpeechmaticsNode(Node):
 
         self._validated = False
         self._stream_ok = False
-
-        self.transcript_cache = TranscriptCache()
 
         self._log_input_devices()
         self.get_logger().info("Speechmatics client initialized")
@@ -165,8 +139,8 @@ class SpeechmaticsNode(Node):
 
         from speechmatics.rt import (
             AsyncClient, AudioEncoding, AudioFormat, AuthenticationError,
-            Model, ServerMessageType, TranscriptionConfig, TranscriptionError,
-            TranscriptResult,
+            ConversationConfig, Model, ServerMessageType, TranscriptionConfig,
+            TranscriptionError, TranscriptResult,
         )
 
         audio_format = AudioFormat(
@@ -178,6 +152,10 @@ class SpeechmaticsNode(Node):
             language=self._language,
             model=Model(self._model),
             enable_partials=self._enable_partials,
+            max_delay=self._max_delay,
+            max_delay_mode=self._max_delay_mode,
+            conversation_config=ConversationConfig(
+                end_of_utterance_silence_trigger=self._eou_trigger),
         )
 
         try:
@@ -187,9 +165,12 @@ class SpeechmaticsNode(Node):
                 def handle_final(message):
                     transcript = TranscriptResult.from_message(message).metadata.transcript
                     if transcript:
-                        self.transcript_cache.update(transcript)
-                        if self.transcript_cache.validate_completeness():
-                            self.publish_final(transcript)
+                        self.publish_final(transcript)
+
+                @client.on(ServerMessageType.END_OF_UTTERANCE)
+                def handle_eou(message):
+                    # Debug only: shows where the server segments utterances.
+                    self.get_logger().info(f"EndOfUtterance: {message}")
 
                 @client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
                 def handle_partial(message):
