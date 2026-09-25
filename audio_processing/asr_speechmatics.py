@@ -152,10 +152,10 @@ class SpeechmaticsNode(Node):
             language=self._language,
             model=Model(self._model),
             enable_partials=self._enable_partials,
- #           max_delay=self._max_delay,
- #           max_delay_mode=self._max_delay_mode,
- #           conversation_config=ConversationConfig(
- #               end_of_utterance_silence_trigger=self._eou_trigger),
+            max_delay=self._max_delay,
+            max_delay_mode=self._max_delay_mode,
+            conversation_config=ConversationConfig(
+                end_of_utterance_silence_trigger=self._eou_trigger),
         )
 
         try:
