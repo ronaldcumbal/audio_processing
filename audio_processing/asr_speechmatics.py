@@ -78,7 +78,9 @@ class SpeechmaticsNode(Node):
 
         self.get_logger().info("Available input devices:")
         for d in Microphone.list_devices():
-            self.get_logger().info(f"  [{d['index']}] {d['name']} (channels={d['channels']})")
+            virtual = "  <-- virtual, may capture silence" if d['channels'] > 8 else ""
+            self.get_logger().info(
+                f"  [{d['index']}] {d['name']} (channels={d['channels']}){virtual}")
 
     def _validate_stream(self, info) -> bool:
         """Check the incoming stream against the configured parameters."""
