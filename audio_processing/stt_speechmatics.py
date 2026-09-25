@@ -60,6 +60,7 @@ class SpeechmaticsNode(Node):
         self._validated = False
         self._stream_ok = False
 
+        self._log_input_devices()
         self.get_logger().info("Speechmatics client initialized")
 
     def _log_input_devices(self):
