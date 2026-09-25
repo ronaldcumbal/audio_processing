@@ -165,7 +165,6 @@ class SpeechmaticsNode(Node):
 
                 @client.on(ServerMessageType.ADD_TRANSCRIPT)
                 def handle_final(message):
-                    self.get_logger().info(f"{message}")
                     transcript = TranscriptResult.from_message(message).metadata.transcript
                     if transcript:
                         self.publish_final(transcript)
@@ -173,7 +172,7 @@ class SpeechmaticsNode(Node):
                 @client.on(ServerMessageType.END_OF_UTTERANCE)
                 def handle_eou(message):
                     # Debug only: shows where the server segments utterances.
-                    self.get_logger().info(f"EndOfUtterance: {message}")
+                    self.get_logger().debug(f"EndOfUtterance: {message}")
 
                 @client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
                 def handle_partial(message):
