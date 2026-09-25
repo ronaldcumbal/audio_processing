@@ -19,6 +19,36 @@ from audio_common_msgs.msg import AudioStamped
 from audio_processing.audio_helper import to_int16_array, to_pcm_s16le
 
 
+class TranscriptCache:
+    def __init__(self, node):
+        self.node = node
+        self.transcript_latest = ""
+        self.transcript_buffer = []
+        self.lock = threading.Lock()
+
+    def update(self, utterance: str):
+        with self.lock:
+            self.transcript_latest = utterance
+            self.transcript_buffer.append(utterance)
+
+    def get_last_utterance(self):
+        with self.lock:
+            return self.transcript_latest
+
+    def validate_completeness(self) -> str:
+        with self.lock:
+            if self.transcript_buffer:
+                if "." in self.transcript_latest[-2:]: 
+                    utts_str = " ".join(self.transcript_buffer)
+                    self.transcript_buffer.clear()
+                    return utts_str
+                else:
+                    return None
+            else:
+                # self.node.get_logger().warn("No user utterances available")
+                return None
+
+
 class SpeechmaticsNode(Node):
 
     def __init__(self):
@@ -59,6 +89,8 @@ class SpeechmaticsNode(Node):
 
         self._validated = False
         self._stream_ok = False
+
+        self.transcript_cache = TranscriptCache()
 
         self._log_input_devices()
         self.get_logger().info("Speechmatics client initialized")
@@ -155,7 +187,9 @@ class SpeechmaticsNode(Node):
                 def handle_final(message):
                     transcript = TranscriptResult.from_message(message).metadata.transcript
                     if transcript:
-                        self.publish_final(transcript)
+                        self.transcript_cache.update(transcript)
+                        if self.transcript_cache.validate_completeness():
+                            self.publish_final(transcript)
 
                 @client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
                 def handle_partial(message):
