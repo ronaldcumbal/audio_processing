@@ -24,10 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'stt_whisper_server = audio_processing.stt_whisper_server:main',
-            'stt_whisper_client = audio_processing.stt_whisper_client:main',
             'asr_speechmatics = audio_processing.asr_speechmatics:main',
-            'tts_speechmatics = audio_processing.tts_speechmatics:main',
         ],
     },
 )

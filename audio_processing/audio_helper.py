@@ -12,12 +12,18 @@ def to_int16_array(audio_data, pa_format: int) -> np.ndarray:
     """
     Read the field matching pa_format and normalise it to int16 samples.
 
-    Args:
-        audio_data: audio_common_msgs/AudioData message.
-        pa_format (int): PortAudio format constant from AudioInfo.format.
+    Parameters
+    ----------
+    audio_data : audio_common_msgs.msg.AudioData
+        Message holding the samples.
+    pa_format : int
+        PortAudio format constant from AudioInfo.format.
 
-    Returns:
-        np.ndarray of int16 samples, still interleaved across channels.
+    Returns
+    -------
+    np.ndarray
+        int16 samples, still interleaved across channels.
+
     """
     if pa_format == PA_FLOAT32:
         samples = np.asarray(audio_data.float32_data, dtype=np.float32)
@@ -43,13 +49,20 @@ def select_channels(samples: np.ndarray, channels: int, index: int = 0) -> np.nd
     """
     De-interleave one channel out of a multichannel sample array.
 
-    Args:
-        samples: Interleaved samples, length frames * channels.
-        channels (int): Channel count from AudioInfo.channels.
-        index (int): Channel to keep; 0 is left by convention.
+    Parameters
+    ----------
+    samples : np.ndarray
+        Interleaved samples, length frames * channels.
+    channels : int
+        Channel count from AudioInfo.channels.
+    index : int
+        Channel to keep; 0 is left by convention.
 
-    Returns:
-        np.ndarray holding only the requested channel.
+    Returns
+    -------
+    np.ndarray
+        Only the requested channel.
+
     """
     if channels <= 1:
         return samples
@@ -63,10 +76,15 @@ def to_pcm_s16le(samples: np.ndarray) -> bytes:
     """
     Pack int16 samples as raw little-endian bytes for the wire.
 
-    Args:
-        samples: int16 sample array.
+    Parameters
+    ----------
+    samples : np.ndarray
+        int16 sample array.
 
-    Returns:
-        bytes in pcm_s16le layout, no container header.
+    Returns
+    -------
+    bytes
+        pcm_s16le layout, no container header.
+
     """
     return np.asarray(samples, dtype='<i2').tobytes()
