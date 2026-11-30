@@ -13,8 +13,8 @@ import traceback
 
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
-from std_msgs.msg import String
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from std_msgs.msg import Bool, String
 from audio_common_msgs.msg import AudioStamped
 
 from audio_processing.audio_helper import to_int16_array, to_pcm_s16le
@@ -32,6 +32,10 @@ class SpeechmaticsNode(Node):
         # subscribers
         self.create_subscription(AudioStamped, 'audio', self.audio_callback,
                                  qos_profile_sensor_data)
+        # TRANSIENT_LOCAL: receive the current /robot_speaking state even if
+        # tts_speechmatics published it before this node started.
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(Bool, '/robot_speaking', self.robot_speaking_callback, latched)
 
         self.declare_parameter('url', '')
         self.declare_parameter('language', 'en')
@@ -44,6 +48,7 @@ class SpeechmaticsNode(Node):
         self.declare_parameter('max_delay', 4.0)
         self.declare_parameter('max_delay_mode', 'flexible')
         self.declare_parameter('buffer_seconds', 2.0)
+        self.declare_parameter('self_speech_gate', 'mute')  # mute | off (Acoustic Echo Cancellation -AEC- mic)
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:
@@ -58,6 +63,11 @@ class SpeechmaticsNode(Node):
         self._max_delay = self.get_parameter('max_delay').value
         self._max_delay_mode = self.get_parameter('max_delay_mode').value
         self._buffer_seconds = self.get_parameter('buffer_seconds').value
+        self._self_speech_gate = self.get_parameter('self_speech_gate').value
+        if self._self_speech_gate not in ('mute', 'off'):
+            raise ValueError(
+                f"self_speech_gate must be 'mute' or 'off', got {self._self_speech_gate!r}")
+        self._robot_speaking = False
         # The SDK logs server rejections to a silent logger by default.
         logging.getLogger('speechmatics.rt').setLevel(
             self.get_parameter('sdk_log_level').value)
@@ -122,7 +132,13 @@ class SpeechmaticsNode(Node):
 
         samples = to_int16_array(msg.audio.audio_data, msg.audio.info.format)
         chunk = to_pcm_s16le(samples)
+        if self._robot_speaking and self._self_speech_gate == 'mute':
+            # Silence, not a dropped chunk: keeps the stream continuous for the ASR.
+            chunk = bytes(len(chunk))
         self._loop.call_soon_threadsafe(self._enqueue, chunk)
+
+    def robot_speaking_callback(self, msg: Bool):
+        self._robot_speaking = msg.data
 
     def _enqueue(self, chunk):
         """Queue one chunk. Runs on the asyncio loop thread only."""
