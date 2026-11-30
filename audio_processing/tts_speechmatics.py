@@ -34,7 +34,7 @@ class TTSNode(Node):
         self.declare_parameter('url', '')
         self.declare_parameter('voice', 'theo')      # sarah | theo | megan
         self.declare_parameter('chunk', 1024)        # samples per /robot_audio message
-        self.declare_parameter('speaker_latency', 0.3)  # s 'speaking' stays true after playback
+        self.declare_parameter('playback_latency', 0.3)  # s 'speaking' stays true after playback
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:
@@ -42,7 +42,7 @@ class TTSNode(Node):
         self._url = self.get_parameter('url').value or None
         self._voice = self._parse_voice(self.get_parameter('voice').value)
         self._chunk = self.get_parameter('chunk').value
-        self._speaker_latency = self.get_parameter('speaker_latency').value
+        self._playback_latency = self.get_parameter('playback_latency').value
 
         self.create_subscription(String, '/robot_speech', self.robot_speech_callback, 10)
         self.audio_pub = self.create_publisher(
@@ -117,7 +117,7 @@ class TTSNode(Node):
 
         if start is not None:           # wait for playback to finish, plus speaker lag
             await asyncio.sleep(max(0.0, start + sent / RATE - time.monotonic()))
-        await asyncio.sleep(self._speaker_latency)
+        await asyncio.sleep(self._playback_latency)
 
     async def _pace(self, start: float, sent: int):
         """Sleep until the next chunk is due, keeping LEAD_SECONDS ahead of playback."""
