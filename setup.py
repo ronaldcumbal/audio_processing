@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'asr_speechmatics = audio_processing.asr_speechmatics:main',
+            'tts_speechmatics = audio_processing.tts_speechmatics:main',
         ],
     },
 )
