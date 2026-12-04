@@ -3,8 +3,8 @@
 <package format="3">
   <name>audio_processing</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="ronald.cumbal.g@gmail.com">roncu858</maintainer>
+  <description>Package containing (input/output) audio processing nodes. Designed for human robot interaction system.</description>
+  <maintainer email="ronald.cumbal.g@gmail.com">Ronald</maintainer>
   <license>MIT</license>
 
   <depend>rclpy</depend>

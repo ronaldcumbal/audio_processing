@@ -1,97 +1,90 @@
-## Installing WhisperLive
+# audio_processing
 
-The `stt_whisper_server` and `stt_whisper_client` nodes wrap
-[WhisperLive](https://github.com/collabora/WhisperLive).
+ROS 2 speech nodes built on the hosted [Speechmatics](https://www.speechmatics.com/) APIs:
+real-time speech recognition (ASR) and text-to-speech (TTS). Audio enters and
+leaves as `audio_common_msgs/AudioStamped` topics, so capture and playback are
+handled by [audio_common](https://github.com/mgonzs13/audio_common) (tested with 4.0.10).
 
-Install PortAudio (required for microphone input via PyAudio) then the pip package:
+```
+audio_capturer_node → /audio → asr_speechmatics → /user_speech, /user_speech_partial
 
-```bash
-sudo apt update
-sudo apt install portaudio19-dev
-pip install whisper-live==0.9.0
+/robot_speech → tts_speechmatics → /robot_audio → audio_player_node → speaker
+                                 └→ /robot_speaking ──→ asr_speechmatics (self-speech gate)
 ```
 
-**Install footprint:** `whisper-live` has no client/server extras — installing it
-(even "just for the client node") pulls in `torch`, `torchaudio`, `faster-whisper`,
-`openai-whisper`, `openvino*`, `optimum*`, and on Linux `nvidia-cublas-cu12`/
-`nvidia-cudnn-cu12` — a multi-GB install. This is only expected to be acceptable
-because `stt_whisper_server` and `stt_whisper_client` are meant to run on the
-same machine (the server needs the full stack regardless).
-
-## Running the server
-
-First run downloads the selected `model` (e.g. `small`) via faster-whisper/HuggingFace
-into `cache_path` (default `~/.cache/whisper-live/`), which needs internet access —
-unlike the old Vosk flow, models are not manually placed under `audio_processing/models/`.
+## Setup
 
 ```bash
-ros2 run audio_processing stt_whisper_server --ros-args -p port:=9090
+pip install -r requirements.txt
+export SPEECHMATICS_API_KEY=...   # environment variable
 ```
 
-## Running the client
+`audio_common` must be in the same workspace (it provides `audio_common_msgs` and the
+capturer/player nodes).
 
-The client always publishes to `/user_speech` (finalized utterances) and
-`/user_speech_partial` (live/interim text), same as the previous STT nodes.
+## asr_speechmatics
 
-Find your microphone's device index from the client's own startup log (it lists all
-available input devices), or via:
+Streams `/audio` to Speechmatics and publishes transcripts.
+
+| Topic | Type | Direction |
+|---|---|---|
+| `audio` | `AudioStamped` (sensor-data QoS) | in — remappable |
+| `/robot_speaking` | `std_msgs/Bool` (transient local) | in |
+| `/user_speech` | `std_msgs/String` | out — final utterances |
+| `/user_speech_partial` | `std_msgs/String` | out — interim text |
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `language` | `en` | |
+| `model` | `standard` | `standard` or `enhanced` |
+| `enable_partials` | `true` | |
+| `sample_rate` | `16000` | must match the capturer |
+| `chunk_size` | `4096` | frames per message; must match the capturer's `chunk` |
+| `buffer_seconds` | `2.0` | audio queue length; the oldest chunk is dropped when full |
+| `end_of_utterance_silence_trigger` | `0.8` | s of silence that ends an utterance (0–2) |
+| `max_delay` | `4.0` | s, upper bound on transcript latency |
+| `max_delay_mode` | `flexible` | |
+| `self_speech_gate` | `mute` | `mute`: send silence while `/robot_speaking` is true. `off`: for a microphone with echo cancellation |
+| `url` | `''` | empty uses the SDK default endpoint |
+| `sdk_log_level` | `INFO` | log level of the Speechmatics SDK |
+
+The stream is checked once against the first message's `AudioInfo`: it must be mono and
+match `sample_rate` and `chunk_size`, otherwise nothing is transcribed. Any PortAudio
+sample format is converted to `pcm_s16le` (`audio_helper.py`).
+
+**Choosing a microphone.** The node lists input devices at startup. Pass the index to
+`audio_capturer_node` as `device`. Devices marked *virtual* (ALSA plug devices such as
+`default` or `sysdefault`) can capture silence intermittently; prefer the hardware device.
+
+## tts_speechmatics
+
+Synthesises text from `/robot_speech` and publishes it as audio, paced at real time.
+Utterances are queued and spoken in order.
+
+| Topic | Type | Direction |
+|---|---|---|
+| `/robot_speech` | `std_msgs/String` | in |
+| `/robot_audio` | `AudioStamped` (sensor-data QoS), 16 kHz mono int16 | out |
+| `/robot_speaking` | `std_msgs/Bool` (transient local) | out — true while speaking |
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `voice` | `theo` | `sarah`, `theo` or `megan` |
+| `chunk` | `1024` | samples per `/robot_audio` message |
+| `playback_latency` | `0.3` | s `/robot_speaking` stays true after the last chunk, to cover speaker lag |
+| `url` | `''` | empty uses the SDK default endpoint |
+
+Play `/robot_audio` with `audio_player_node`, remapping its `audio` input and setting
+`channels:=1`.
+
+## Example
 
 ```bash
-python3 -c "import pyaudio; p = pyaudio.PyAudio(); [print(i, p.get_device_info_by_index(i)['name']) for i in range(p.get_device_count())]"
+ros2 run audio_common audio_capturer_node --ros-args -p device:=1 -p chunk:=1024
+ros2 run audio_processing asr_speechmatics --ros-args -p chunk_size:=1024
+ros2 run audio_processing tts_speechmatics
+ros2 run audio_common audio_player_node --ros-args -r audio:=/robot_audio -p channels:=1
+
+ros2 topic echo /user_speech
+ros2 topic pub --once /robot_speech std_msgs/String "data: 'hello there'"
 ```
-
-```bash
-ros2 run audio_processing stt_whisper_client --ros-args -p device:=3 -p model:=small
-```
-
-`device:=-1` (the default) uses the system's default input device — WhisperLive's
-client only exposes a single audio sample rate/channel configuration (16kHz mono),
-so unlike the old nodes there are no `sample_rate`/`channels` parameters.
-
-## Installing Speechmatics
-
-The `stt_speechmatics` node wraps [speechmatics-rt](https://github.com/speechmatics/speechmatics-python-sdk),
-a hosted (cloud) real-time transcription API — no local model/GPU needed.
-
-```bash
-sudo apt update
-sudo apt install portaudio19-dev
-pip install speechmatics-rt==1.1.0 pyaudio
-```
-
-Requires a Speechmatics API key, set via the `SPEECHMATICS_API_KEY` environment
-variable (not a ROS parameter, to keep it out of launch files/`ros2 param`). It
-publishes to the same `/user_speech` / `/user_speech_partial` topics, and lists
-available input devices at startup (also via `device:=-1` for the default input
-device, same as `stt_whisper_client`).
-
-```bash
-ros2 run audio_processing stt_speechmatics --ros-args -p device:=3 -p language:=en
-```
-
-## Installing Speechmatics TTS
-
-The `tts_speechmatics` node wraps [speechmatics-tts](https://github.com/speechmatics/speechmatics-python-sdk),
-a hosted (cloud) text-to-speech API. It subscribes to `/robo_speech`
-(`std_msgs/String`) and streams the synthesized audio straight to an output
-device via `sounddevice` — no intermediate audio file.
-
-```bash
-pip install speechmatics-tts==0.1.2 sounddevice numpy
-```
-
-Requires a Speechmatics API key, set via the `SPEECHMATICS_API_KEY` environment
-variable (not a ROS parameter, same reasoning as `stt_speechmatics`).
-
-Find your output device index from the node's own startup log (it lists all
-available output devices), then:
-
-```bash
-ros2 run audio_output tts_speechmatics --ros-args -p device:=3 -p voice:=jack
-ros2 topic pub /robo_speech std_msgs/String "data: 'hello there'"
-```
-
-`device:=-1` (the default) uses the system's default output device. `voice`
-accepts one of `sarah`, `theo`, `megan`, `jack` (per Speechmatics' `Voice` enum).
-Utterances are queued and played back one at a time, in order, so they never
-overlap.

@@ -2,7 +2,7 @@
 # Requires the SPEECHMATICS_API_KEY environment variable.
 #
 # Example CLI commands:
-# ros2 run audio_processing stt_speechmatics --ros-args -p language:=en
+# ros2 run audio_processing asr_speechmatics --ros-args -p language:=en
 
 import asyncio
 import logging
@@ -249,7 +249,7 @@ def main(args=None):
         pass
     except Exception as exc:
         node.get_logger().error(
-            f"stt_speechmatics failed: {type(exc).__name__}: {exc}\n"
+            f"asr_speechmatics failed: {type(exc).__name__}: {exc}\n"
             f"{traceback.format_exc()}")
     finally:
         rclpy.shutdown()
