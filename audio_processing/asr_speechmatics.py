@@ -48,7 +48,7 @@ class SpeechmaticsNode(Node):
         self.declare_parameter('max_delay', 4.0)
         self.declare_parameter('max_delay_mode', 'flexible')
         self.declare_parameter('buffer_seconds', 2.0)
-        self.declare_parameter('self_speech_gate', 'mute')  # mute | off (Acoustic Echo Cancellation -AEC- mic)
+        self.declare_parameter('self_speech_gate', 'mute')  # mute | off (echo-cancelling mic)
 
         self._api_key = os.getenv('SPEECHMATICS_API_KEY')
         if not self._api_key:

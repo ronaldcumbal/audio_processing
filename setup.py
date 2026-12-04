@@ -15,7 +15,8 @@ setup(
     zip_safe=True,
     maintainer='Ronald',
     maintainer_email='ronald.cumbal.g@gmail.com',
-    description='Package containing (input/output) audio processing nodes. Designed for human robot interaction systems.',
+    description=('Package containing (input/output) audio processing nodes. '
+                 'Designed for human robot interaction systems.'),
     license='MIT',
     extras_require={
         'test': [
