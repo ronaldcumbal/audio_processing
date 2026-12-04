@@ -1,5 +1,4 @@
 PyAudio==0.2.14
 speechmatics-rt==1.1.0
 speechmatics-tts==0.1.2
-sounddevice==0.5.6
 numpy

@@ -13,9 +13,9 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='ronald',
+    maintainer='Ronald',
     maintainer_email='ronald.cumbal.g@gmail.com',
-    description='TODO: Package description',
+    description='Package containing (input/output) audio processing nodes. Designed for human robot interaction systems.',
     license='MIT',
     extras_require={
         'test': [
